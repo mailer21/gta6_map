@@ -1,7 +1,7 @@
 # Open GTA 6 Map
 
-> **This is a fork** of [fbritoferreira/gta6](https://github.com/fbritoferreira/gta6) (CC BY 4.0) with an interface in
-> Russian, French and German, Russian map data, a "No spoilers" switch, a "Hide unverified" filter and your own marks.
+> **This is a fork** of [fbritoferreira/gta6](https://github.com/fbritoferreira/gta6) (CC BY 4.0) with the interface and
+> map data in Russian, French, German and Spanish, a "No spoilers" switch, a "Hide unverified" filter and your own marks.
 > See [docs/l10n.md](docs/l10n.md). Live: https://mailer21.github.io/gta6_map/
 
 An open-source map of Leonida from GTA 6: base map tiles, collectibles, activities, services, named places with their

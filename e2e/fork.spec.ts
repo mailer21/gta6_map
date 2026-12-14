@@ -10,6 +10,19 @@ const openPanel = async (page: Page) => {
     await page.locator(".ctl-filters").click();
 };
 
+for (const [lang, filters, name] of [
+  ["fr", "Filtres", "Coffre à butin jaune (toit de la station-service)"],
+  ["de", "Filter", "Gelbe Beutekiste (Tankstellendach)"],
+  ["es", "Filtros", "Caja de botín amarilla (tejado de la gasolinera)"],
+] as const)
+  test(`?lang=${lang} shows the interface and the data in that language`, async ({ page }) => {
+    await page.goto(`./?lang=${lang}&id=yellow-loot-box-9115`);
+    await mapReady(page);
+    await expect(page.locator(".ctl-filters")).toContainText(filters);
+    await expect(popup(page).locator("h3")).toHaveText(name);
+    await expect(popup(page).locator(".pop-orig")).toHaveText("Yellow Loot Box (gas station roof)");
+  });
+
 test("?lang=ru shows the interface and the data in Russian, and the choice sticks", async ({ page }) => {
   await page.goto("./?lang=ru&id=yellow-loot-box-9115");
   await mapReady(page);

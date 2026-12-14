@@ -5,10 +5,11 @@ import { en, type Dict, type Key } from "./i18n/en.ts";
 import { ru } from "./i18n/ru.ts";
 import { fr } from "./i18n/fr.ts";
 import { de } from "./i18n/de.ts";
+import { es } from "./i18n/es.ts";
 
-export const LANGS = { en: "English", ru: "Русский", fr: "Français", de: "Deutsch" } as const;
+export const LANGS = { en: "English", ru: "Русский", fr: "Français", de: "Deutsch", es: "Español" } as const;
 export type Lang = keyof typeof LANGS;
-const DICTS: Record<Lang, Dict> = { en, ru, fr, de };
+const DICTS: Record<Lang, Dict> = { en, ru, fr, de, es };
 const STORE_KEY = "lang";
 
 const isLang = (s: string | null | undefined): s is Lang => !!s && Object.hasOwn(LANGS, s);
