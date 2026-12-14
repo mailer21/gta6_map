@@ -1,5 +1,5 @@
 import { createContext, createMemo, createSignal, untrack, useContext } from "solid-js";
-import type { Data } from "./data";
+import { isUnverified, type Data } from "./data";
 import type { MapController } from "./map";
 import { readUrl, writeUrl, type Filters, type Style } from "./url";
 import { decodeProgress, encodeProgress, trackableIds, type Decoded } from "./progress";
@@ -33,6 +33,8 @@ export function createAppState(data: Data) {
   const [labels, setLabels] = createSignal(init.filters.labels);
   const [hideFound, setHideFound] = createSignal(init.filters.hideFound);
   const [hideUltimate, setHideUltimate] = createSignal(!!init.filters.hideUltimate);
+  const [hideSpoilers, setHideSpoilers] = createSignal(init.filters.hideSpoilers !== false);
+  const [hideUnverified, setHideUnverified] = createSignal(!!init.filters.hideUnverified);
   const known = (d?: string) => (data.districts.some((x) => x.name === d) ? d : undefined);
   const [district, setDistrict] = createSignal(known(init.filters.district));
   const [found, setFound] = createSignal(new Set(store.get<string[]>("found", [])));
@@ -57,6 +59,8 @@ export function createAppState(data: Data) {
     labels: labels(),
     hideFound: hideFound(),
     hideUltimate: hideUltimate(),
+    hideSpoilers: hideSpoilers(),
+    hideUnverified: hideUnverified(),
     district: district(),
   });
   const editKinds = (edit: (next: Set<string>) => void) =>
@@ -88,6 +92,10 @@ export function createAppState(data: Data) {
     setHideFound,
     hideUltimate,
     setHideUltimate,
+    hideSpoilers,
+    setHideSpoilers,
+    hideUnverified,
+    setHideUnverified,
     district,
     /** Collectibles and activities in a district, and how many of them are marked found. */
     districtProgress(name: string) {
@@ -162,6 +170,7 @@ export function createAppState(data: Data) {
       editKinds((next) => next.add(it.kind));
       if (untrack(district) && it.district !== untrack(district)) setDistrict(undefined);
       if (it.edition === "ultimate") setHideUltimate(false);
+      if (isUnverified(it)) setHideUnverified(false);
       if (innerWidth < 800) setPanelOpen(false);
       // readyMap: the caller just set the map; Solid 2 batches writes, so map() would still be stale.
       const ready = readyMap ?? untrack(map);

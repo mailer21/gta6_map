@@ -34,11 +34,19 @@ export type Item = {
   pin: string | null;
   /** The district whose outline contains it (data/districts.json), if any. */
   district?: string;
+  /** "community" or "unverified" when nobody has confirmed it in the game yet. */
+  confidence?: string;
   /** The name to show: translated if it is descriptive, else the name itself (src/l10n.ts). */
   label: string;
   /** Translated type and description prose, where there is an up-to-date translation. */
   l10n?: { type?: string; description?: string };
 };
+
+/** Categories whose descriptions and screenshots give away a surprise; "No spoilers" hides them. */
+export const SPOILER_KINDS = new Set(["easteregg", "event", "treasure", "underwater", "bottle", "playlist"]);
+export const isSpoiler = (it: { kind: string }) => SPOILER_KINDS.has(it.kind);
+export const isUnverified = (it: { confidence?: string }) =>
+  it.confidence === "community" || it.confidence === "unverified";
 export type District = { name: string; x: number; y: number; rings: [number, number][][] };
 
 const json = async <T>(path: string): Promise<T> => {

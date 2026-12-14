@@ -634,6 +634,14 @@ body:not(.closed) .ctl-filters {
   color: var(--haze);
   font-size: 12.5px;
 }
+.pop .pop-unverified {
+  color: var(--haze);
+  font-size: 12px;
+  font-style: italic;
+}
+.spoiler-btn {
+  margin-top: 10px;
+}
 .pop h3 {
   margin: 6px 0 0;
   font-size: 17px;

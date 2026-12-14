@@ -49,6 +49,14 @@ export function MapOptions() {
       <Chip label={t("districts")} name="labels" checked={app.labels()} onChange={app.setLabels} />
       <Chip label={t("hideFound")} name="hidefound" checked={app.hideFound()} onChange={app.setHideFound} />
       <Chip label={t("standardEdition")} name="edition" checked={app.hideUltimate()} onChange={app.setHideUltimate} />
+      <Chip label={t("noSpoilers")} name="spoilers" checked={app.hideSpoilers()} onChange={app.setHideSpoilers} />
+      <Chip
+        label={t("hideUnverified")}
+        title={t("hideUnverifiedTitle")}
+        name="verified"
+        checked={app.hideUnverified()}
+        onChange={app.setHideUnverified}
+      />
       <button
         class="chip share-progress"
         type="button"
@@ -61,9 +69,15 @@ export function MapOptions() {
   );
 }
 
-function Chip(props: { label: string; name: string; checked: boolean; onChange: (on: boolean) => void }) {
+function Chip(props: {
+  label: string;
+  title?: string;
+  name: string;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+}) {
   return (
-    <label class="chip">
+    <label class="chip" title={props.title}>
       <input
         type="checkbox"
         name={props.name}

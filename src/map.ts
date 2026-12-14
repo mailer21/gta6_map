@@ -20,7 +20,7 @@ import type {
 } from "maplibre-gl";
 import type * as GeoJSON from "geojson";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import type { Data, Item } from "./data";
+import { isSpoiler, isUnverified, type Data, type Item } from "./data";
 import type { Filters, View } from "./url";
 import { copy } from "./copy";
 import { LICENSE_URL, REPO_URL } from "./repo";
@@ -260,10 +260,12 @@ export async function createMap(o: MapOptions) {
 
   const inDistrict = (it: Item, f: Filters) => !f.district || it.district === f.district;
   const inEdition = (it: Item, f: Filters) => !(f.hideUltimate && it.edition === "ultimate");
+  const inTrust = (it: Item, f: Filters) => !(f.hideUnverified && isUnverified(it));
   const visible = (it: Item) =>
     filters.kinds.has(it.kind) &&
     inDistrict(it, filters) &&
     inEdition(it, filters) &&
+    inTrust(it, filters) &&
     !(filters.hideFound && o.isFound(it.id));
 
   /** A cluster bubble: dark disc, ring of its top categories, count in the middle. */
@@ -577,14 +579,20 @@ export async function createMap(o: MapOptions) {
     const c = catBy[it.kind];
     const el = document.createElement("div");
     el.className = "pop";
+    const shot = it.screenshot
+      ? `<a class="pop-shot" href="${esc(it.screenshot)}" target="_blank" rel="noopener"><img src="${esc(it.screenshot)}" alt="${esc(t("screenshotOf", { name: it.name }))}" loading="lazy"></a>`
+      : "";
+    // Spoilers: the screenshot and description wait behind a button; the pin and name still show.
+    const spoiler = filters.hideSpoilers && isSpoiler(it) && !!(it.description || it.screenshot);
     el.innerHTML = `
-      ${it.screenshot ? `<a class="pop-shot" href="${esc(it.screenshot)}" target="_blank" rel="noopener"><img src="${esc(it.screenshot)}" alt="${esc(t("screenshotOf", { name: it.name }))}" loading="lazy"></a>` : ""}
+      ${spoiler ? "" : shot}
       <div class="pop-body">
         <div class="pop-kind"><img src="${itemIcon(it)}" alt="">${esc(it.l10n?.type ?? (it.type || c.name))}</div>
         <h3>${esc(it.label)}</h3>
         ${it.label !== it.name ? `<p class="pop-orig" lang="en">${esc(it.name)}</p>` : ""}
         ${it.edition === "ultimate" ? `<p class="pop-edition">${esc(t("ultimateOnly"))}</p>` : ""}
-        ${describe(it)}
+        ${isUnverified(it) ? `<p class="pop-unverified">${esc(t("unverified"))}</p>` : ""}
+        ${spoiler ? `<button type="button" class="btn spoiler-btn" aria-expanded="false">${esc(t("showSpoiler"))}</button><div class="spoiler" hidden>${shot}${describe(it)}</div>` : describe(it)}
         ${it.area || it.district ? `<p class="muted">${esc(it.area || it.district)}</p>` : ""}
         ${it.real_life ? `<p><span class="muted">${esc(t("realLife"))}</span> <a href="${esc(realWorldMapUrl(it.real_life, it.real_life_lat, it.real_life_lng))}" target="_blank" rel="noopener">${esc(it.real_life)}</a>${it.real_life_street_view_pano ? ` (<a href="${esc(streetViewUrl(it.real_life_street_view_pano))}" target="_blank" rel="noopener">${esc(t("streetView"))}</a>)` : ""}</p>` : ""}
         ${it.service ? `<p><span class="muted">${esc(t("service"))}</span> ${esc(it.service)}</p>` : ""}
@@ -599,6 +607,12 @@ export async function createMap(o: MapOptions) {
           <a class="pop-report" href="${esc(wrongLocationUrl(it))}" target="_blank" rel="noopener">${esc(t("reportProblem"))}</a>
         </div>
       </div>`;
+    const sb = el.querySelector<HTMLButtonElement>(".spoiler-btn");
+    if (sb)
+      sb.onclick = () => {
+        sb.nextElementSibling?.removeAttribute("hidden");
+        sb.remove();
+      };
     const fb = el.querySelector<HTMLButtonElement>(".found-btn");
     if (fb) {
       const paint = (on: boolean) => {
@@ -620,7 +634,8 @@ export async function createMap(o: MapOptions) {
               x.id !== it.id &&
               !o.isFound(x.id) &&
               inDistrict(x, filters) &&
-              inEdition(x, filters),
+              inEdition(x, filters) &&
+              inTrust(x, filters),
           )
           .sort((a, b) => d(a) - d(b))[0];
         if (target) controller.focus(target.id);
@@ -843,6 +858,7 @@ export async function createMap(o: MapOptions) {
       if (!filters.kinds.has(it.kind)) filters = { ...filters, kinds: new Set([...filters.kinds, it.kind]) };
       if (!inDistrict(it, filters)) filters = { ...filters, district: undefined };
       if (!inEdition(it, filters)) filters = { ...filters, hideUltimate: false };
+      if (!inTrust(it, filters)) filters = { ...filters, hideUnverified: false };
       render();
       map.jumpTo({ center: at.get(id)!, zoom: Math.max(map.getZoom(), toMapZoom(4)) });
       // Keyboard and screen-reader users land inside the popup, on its first action.
@@ -862,6 +878,7 @@ export async function createMap(o: MapOptions) {
           f.kinds.has(it.kind) &&
           inDistrict(it, f) &&
           inEdition(it, f) &&
+          inTrust(it, f) &&
           !(f.hideFound && o.isFound(it.id)) &&
           it.x >= nw.x &&
           it.x <= se.x &&
