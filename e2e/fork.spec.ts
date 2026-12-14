@@ -118,3 +118,18 @@ test("marks move between devices as copied text", async ({ page }) => {
   await expect(page.locator(".marks li")).toHaveText(/From my phone/);
   await expect(page.locator(".user-mark")).toHaveCount(1);
 });
+
+test("installs to the home screen with a short name and real icons", async ({ page, request }) => {
+  await page.goto("./");
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "Leonida");
+  const href = await page.locator('link[rel="manifest"]').getAttribute("href");
+  type Manifest = { short_name: string; display: string; start_url: string; icons: { src: string }[] };
+  const manifest = (await (await request.get(new URL(href!, page.url()).href)).json()) as Manifest;
+  expect(manifest).toMatchObject({ short_name: "Leonida", display: "standalone", start_url: "./" });
+  const base = new URL(href!, page.url());
+  for (const src of [...manifest.icons.map((i) => i.src), "apple-touch-icon.png"]) {
+    const r = await request.get(new URL(src, base).href);
+    expect(r.ok(), src).toBe(true);
+    expect(r.headers()["content-type"]).toBe("image/png");
+  }
+});

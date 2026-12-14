@@ -25,6 +25,7 @@
     "export:pages": "node scripts/export-pages.ts",
     "export:mobile": "node scripts/export-mobile.ts",
     "pmtiles": "node scripts/build-pmtiles.ts",
+    "app-icons": "node scripts/build-app-icons.ts",
     "l10n:extract": "node scripts/l10n.ts extract",
     "l10n:apply": "node scripts/l10n.ts apply",
     "l10n:check": "node scripts/l10n.ts check"
