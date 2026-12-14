@@ -26,6 +26,7 @@ import { copy } from "./copy";
 import { LICENSE_URL, REPO_URL } from "./repo";
 import { splitFacts } from "./facts";
 import { t } from "./i18n";
+import type { Mark } from "./marks";
 import { lngLatToUnits, TILES, tilePath, toLeafletZoom, toMapZoom, unitsToLngLat } from "./coords";
 import {
   districtAt,
@@ -55,6 +56,10 @@ export type MapOptions = {
   onDistrict(name: string): void;
   /** Room the panel takes on the left, so fitted views centre in the space beside it. */
   panelWidth(): number;
+  /** The player's own marks (src/marks.ts), and asking to add one at a spot or edit one. */
+  marks: Mark[];
+  onAddMark(x: number, y: number): void;
+  onEditMark(id: string): void;
 };
 export type MapController = Awaited<ReturnType<typeof createMap>>;
 
@@ -738,9 +743,14 @@ export async function createMap(o: MapOptions) {
         <h3>${esc(t("missingHere"))}</h3>
         <p class="muted">X ${fmt(gx)}, Y ${fmt(gy)}</p>
         <div class="pop-actions">
-          <a class="btn primary" href="${esc(missingLocationUrl(x, y, district))}" target="_blank" rel="noopener">${esc(t("reportMissing"))}</a>
+          <button type="button" class="btn primary" data-mark>${esc(t("addMark"))}</button>
+          <a class="btn" href="${esc(missingLocationUrl(x, y, district))}" target="_blank" rel="noopener">${esc(t("reportMissing"))}</a>
         </div>
       </div>`;
+    el.querySelector<HTMLButtonElement>("[data-mark]")!.onclick = () => {
+      current?.remove();
+      o.onAddMark(x, y);
+    };
     openPopup([where.lng, where.lat], el, { minWidth: 240, offset: 0, ring: false });
   };
   map.on("contextmenu", (e) => {
@@ -795,6 +805,44 @@ export async function createMap(o: MapOptions) {
     }
   }
 
+  // --- Own marks -----------------------------------------------------------------------------
+  // HTML markers: there are few, and each is a real button for keyboards and screen readers.
+  let marks = o.marks;
+  let markPins: Marker[] = [];
+  const markPopup = (m: Mark) => {
+    const el = document.createElement("div");
+    el.className = "pop";
+    el.innerHTML = `
+      <div class="pop-body">
+        <div class="pop-kind">${esc(t("myMarks"))}</div>
+        <h3>${esc(m.title)}</h3>
+        ${m.note ? `<p class="pop-note">${esc(m.note)}</p>` : ""}
+        <div class="pop-actions"><button type="button" class="btn">${esc(t("editMark"))}</button></div>
+      </div>`;
+    el.querySelector("button")!.onclick = () => {
+      current?.remove();
+      o.onEditMark(m.id);
+    };
+    return el;
+  };
+  const openMark = (m: Mark) => openPopup(lngLat(m.x, m.y), markPopup(m), { minWidth: 220, offset: 18, ring: false });
+  function renderMarks() {
+    for (const p of markPins) p.remove();
+    markPins = marks.map((m) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "user-mark";
+      el.title = m.title;
+      el.setAttribute("aria-label", `${t("myMarks")}: ${m.title}`);
+      el.onclick = (e) => {
+        e.stopPropagation();
+        openMark(m);
+      };
+      return new Marker({ element: el, anchor: "bottom" }).setLngLat(lngLat(m.x, m.y)).addTo(map);
+    });
+  }
+  renderMarks();
+
   // --- Other controls ------------------------------------------------------------------------
   if (o.embed) {
     const full = new URLSearchParams(location.search);
@@ -846,6 +894,16 @@ export async function createMap(o: MapOptions) {
       if (f.style !== filters.style) map.getSource<RasterTileSource>("base")!.setTiles([tileUrl(f.style)]);
       filters = f;
       render();
+    },
+    setMarks(next: Mark[]) {
+      marks = next;
+      renderMarks();
+    },
+    focusMark(id: string) {
+      const m = marks.find((m) => m.id === id);
+      if (!m) return;
+      map.jumpTo({ center: lngLat(m.x, m.y), zoom: Math.max(map.getZoom(), toMapZoom(4)) });
+      openMark(m);
     },
     /** Call after the found set changes: repaints pins and re-applies "hide found". */
     foundChanged() {

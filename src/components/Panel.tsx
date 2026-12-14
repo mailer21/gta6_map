@@ -5,6 +5,7 @@ import { Search } from "./Search";
 import { MapOptions } from "./MapOptions";
 import { CategoryList } from "./CategoryList";
 import { InView } from "./InView";
+import { MarksSection } from "./MarksSection";
 import { PanelFooter } from "./PanelFooter";
 import { t } from "../i18n";
 
@@ -30,6 +31,7 @@ export function Panel() {
       <MapOptions />
       <div id="scroll">
         <InView />
+        <MarksSection />
         <CategoryList />
       </div>
       <PanelFooter />

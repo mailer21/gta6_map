@@ -21,6 +21,9 @@ export function MapView() {
       openPanel: () => app.setPanelOpen(true),
       onDistrict: (name) => app.showDistrict(name),
       panelWidth: () => (untrack(app.panelOpen) && innerWidth >= 800 ? 348 : 0),
+      marks: untrack(app.marks),
+      onAddMark: (x, y) => app.newMark(x, y),
+      onEditMark: (id) => app.editMark(id),
     }).then((map) => {
       app.setMap(() => map);
       el.dataset.ready = ""; // lets tests (and anything else) wait until pins and handlers exist
@@ -32,6 +35,10 @@ export function MapView() {
   createEffect(
     () => ({ map: app.map(), filters: app.filters() }),
     ({ map, filters }) => map?.setFilters(filters),
+  );
+  createEffect(
+    () => ({ map: app.map(), marks: app.marks() }),
+    ({ map, marks }) => map?.setMarks(marks),
   );
   createEffect(
     () => ({ map: app.map(), found: app.found() }),

@@ -3,6 +3,7 @@ import { isUnverified, type Data } from "./data";
 import type { MapController } from "./map";
 import { readUrl, writeUrl, type Filters, type Style } from "./url";
 import { decodeProgress, encodeProgress, trackableIds, type Decoded } from "./progress";
+import { clampToMap, importMarks, LIMITS, loadMarks, newMarkId, saveMarks, type Mark } from "./marks";
 
 export const BASE = location.origin + location.pathname;
 
@@ -41,6 +42,13 @@ export function createAppState(data: Data) {
   const [panelOpen, setPanelOpen] = createSignal(!init.embed && innerWidth >= 800);
   const [embedOpen, setEmbedOpen] = createSignal(false);
   const [map, setMap] = createSignal<MapController>();
+  const [marks, setMarks] = createSignal<Mark[]>(loadMarks());
+  /** The mark being edited in MarkDialog: an existing one, or a new one at a spot. */
+  const [markEdit, setMarkEdit] = createSignal<Mark | { x: number; y: number } | undefined>();
+  const saveMarkList = (next: Mark[]) => {
+    setMarks(next);
+    saveMarks(next);
+  };
   const [moves, setMoves] = createSignal(0); // bumps on every pan and zoom, so view-dependent things follow
   // Progress links: the trackable ids in the order the link's bits follow, and any link we were opened with.
   const progressIds = trackableIds(data.items, (kind) => !!data.catBy[kind]?.pinnable);
@@ -132,6 +140,46 @@ export function createAppState(data: Data) {
       setProgressOffer(undefined);
     },
     dismissProgress: () => setProgressOffer(undefined),
+    marks,
+    markEdit,
+    /** Opens the mark dialog for a new mark at a spot. */
+    newMark: (x: number, y: number) => setMarkEdit({ x: clampToMap(x), y: clampToMap(y) }),
+    /** No room for another mark: the dialog says so instead of saving one that would be lost. */
+    marksFull: () => untrack(marks).length >= LIMITS.marks,
+    editMark(id: string) {
+      const m = untrack(marks).find((m) => m.id === id);
+      if (m) setMarkEdit(m);
+    },
+    closeMark: () => setMarkEdit(undefined),
+    /** Saves the dialog's mark: updates an existing one, or adds a new one if there is room. */
+    saveMark(title: string, note: string): boolean {
+      const edit = untrack(markEdit);
+      if (!edit) return false;
+      const list = untrack(marks);
+      if (!("id" in edit) && list.length >= LIMITS.marks) return false;
+      const ts = Date.now();
+      saveMarkList(
+        "id" in edit
+          ? list.map((m) => (m.id === edit.id ? { ...m, title, note, ts } : m))
+          : [...list, { id: newMarkId(), x: edit.x, y: edit.y, title, note, ts }],
+      );
+      setMarkEdit(undefined);
+      return true;
+    },
+    deleteMark(id: string) {
+      saveMarkList(untrack(marks).filter((m) => m.id !== id));
+      setMarkEdit(undefined);
+    },
+    /** Merges marks pasted from another device; undefined if the text isn't a list of marks. */
+    importMarks(text: string) {
+      const r = importMarks(untrack(marks), text);
+      if (r) saveMarkList(r.marks);
+      return r;
+    },
+    focusMark(id: string) {
+      if (innerWidth < 800) setPanelOpen(false);
+      untrack(map)?.focusMark(id);
+    },
     filters,
     isFound: (id: string) => untrack(found).has(id),
     /** Returns the new state: Solid 2 batches writes, so reading found() straight after would be stale. */

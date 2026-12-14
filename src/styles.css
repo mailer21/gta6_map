@@ -852,12 +852,14 @@ dialog .row input[type="checkbox"] {
 }
 
 /* "In view": the on-screen locations as a list, for keyboards and screen readers. */
-.in-view ul {
+.in-view ul,
+.marks ul {
   list-style: none;
   margin: 0;
   padding: 0 0 6px;
 }
-.in-view button {
+.in-view button,
+.marks li button {
   width: 100%;
   display: flex;
   align-items: center;
@@ -869,7 +871,8 @@ dialog .row input[type="checkbox"] {
   border-radius: 8px;
   cursor: pointer;
 }
-.in-view button:hover {
+.in-view button:hover,
+.marks li button:hover {
   background: rgba(245, 239, 230, 0.06);
 }
 .in-view img {
@@ -878,12 +881,14 @@ dialog .row input[type="checkbox"] {
   flex: none;
   object-fit: contain;
 }
-.in-view small {
+.in-view small,
+.marks small {
   display: block;
   color: var(--haze);
   font-size: 12px;
 }
-.in-view .hint {
+.in-view .hint,
+.marks .hint {
   margin: 0 8px 6px;
   color: var(--haze);
   font-size: 12.5px;
@@ -893,7 +898,8 @@ dialog .row input[type="checkbox"] {
   font-weight: 400;
 }
 @media (pointer: coarse) {
-  .in-view button {
+  .in-view button,
+  .marks li button {
     min-height: 44px;
   }
 }
@@ -920,4 +926,60 @@ dialog .row input[type="checkbox"] {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
+}
+
+/* Own marks: a teardrop pin in the accent colour, so they never pass for the game's pins. */
+.user-mark {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid var(--gulf);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--teal);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+.user-mark:focus-visible {
+  outline: 2px solid var(--bone);
+  outline-offset: 2px;
+}
+.pop .pop-note {
+  white-space: pre-line;
+}
+.marks .marks-io {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 8px 8px;
+}
+.marks .field,
+dialog .field {
+  display: grid;
+  gap: 6px;
+  margin: 8px;
+  color: var(--haze);
+  font-size: 13px;
+}
+dialog .field {
+  margin: 12px 0 0;
+}
+.marks .field textarea,
+dialog .field input,
+dialog .field textarea {
+  width: 100%;
+  background: var(--deep);
+  color: var(--bone);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  font: inherit;
+  font-size: 16px;
+}
+.marks > .btn {
+  margin: 0 8px 8px;
+}
+.btn.danger {
+  border-color: var(--pink);
+  color: var(--pink);
 }
