@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mailer21.github.io/gta6_map/sitemap.xml
