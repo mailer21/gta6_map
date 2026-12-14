@@ -416,6 +416,15 @@ details.group:not([open]) .chev,
   font: inherit;
   font-size: 16px; /* under 16px iOS zooms the page when it opens */
 }
+#side footer .credit {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--haze);
+  font-size: 12px;
+}
+#side footer .credit a {
+  color: inherit;
+}
 #side footer .license {
   margin-left: auto;
   color: var(--haze);

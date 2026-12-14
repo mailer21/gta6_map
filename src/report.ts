@@ -2,14 +2,15 @@
 // a missing or wrong location from the map without knowing the JSON format.
 import type { Item } from "./data";
 import { toGame } from "./geo";
-import { REPO_URL } from "./repo";
+// Reports go to the upstream project, whose issue templates and data these are, even from a fork.
+import { UPSTREAM_URL } from "./repo";
 
 export { districtAt, realWorldMapUrl, streetViewUrl, toGame } from "./geo";
 
 const issueUrl = (fields: Record<string, string | undefined>) => {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(fields)) if (v) p.set(k, v);
-  return `${REPO_URL}/issues/new?${p}`;
+  return `${UPSTREAM_URL}/issues/new?${p}`;
 };
 
 export function missingLocationUrl(x: number, y: number, district?: string) {

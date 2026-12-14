@@ -1,9 +1,10 @@
 import { copy } from "../copy";
-import { LICENSE_URL } from "../repo";
+import { LICENSE_URL, REPO_URL } from "../repo";
 import { BASE, useApp } from "../state";
 import { Sponsor } from "./Sponsor";
 import { For } from "solid-js";
 import { lang, LANGS, setLang, t, type Lang } from "../i18n";
+import { UPSTREAM_URL } from "../repo";
 
 export function PanelFooter() {
   const app = useApp();
@@ -31,6 +32,15 @@ export function PanelFooter() {
       <a class="license" href={LICENSE_URL} target="_blank" rel="noopener">
         CC BY 4.0
       </a>
+      <p class="credit">
+        <a href={UPSTREAM_URL} target="_blank" rel="noopener">
+          Open GTA 6 Map
+        </a>{" "}
+        (fbritoferreira), CC BY 4.0. {t("translationCredit")}:{" "}
+        <a href={REPO_URL} target="_blank" rel="noopener">
+          {REPO_URL.replace("https://github.com/", "")}
+        </a>
+      </p>
     </footer>
   );
 }
