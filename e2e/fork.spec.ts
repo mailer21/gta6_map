@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// What this fork adds: languages, translated data, spoilers and the player's own marks.
+// What this fork adds on top of upstream: spoilers, the unverified filter, the player's own marks and the web app manifest.
+// Languages are covered by e2e/i18n.spec.ts.
 // Kept apart from map.spec.ts so upstream changes to that file merge cleanly.
 
 const mapReady = (page: Page) => page.locator("#map[data-ready]").waitFor();
@@ -9,64 +10,6 @@ const openPanel = async (page: Page) => {
   if ((await page.locator("body").getAttribute("class"))?.includes("closed"))
     await page.locator(".ctl-filters").click();
 };
-
-for (const [lang, filters, name] of [
-  ["fr", "Filtres", "Coffre à butin jaune (toit de la station-service)"],
-  ["de", "Filter", "Gelbe Beutekiste (Tankstellendach)"],
-  ["es", "Filtros", "Caja de botín amarilla (tejado de la gasolinera)"],
-] as const)
-  test(`?lang=${lang} shows the interface and the data in that language`, async ({ page }) => {
-    await page.goto(`./?lang=${lang}&id=yellow-loot-box-9115`);
-    await mapReady(page);
-    await expect(page.locator(".ctl-filters")).toContainText(filters);
-    await expect(popup(page).locator("h3")).toHaveText(name);
-    await expect(popup(page).locator(".pop-orig")).toHaveText("Yellow Loot Box (gas station roof)");
-  });
-
-test("?lang=ru shows the interface and the data in Russian, and the choice sticks", async ({ page }) => {
-  await page.goto("./?lang=ru&id=yellow-loot-box-9115");
-  await mapReady(page);
-  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
-  await expect(page.locator(".ctl-filters")).toContainText("Фильтры");
-  // A descriptive name is translated, with the original under it; the description is in Russian.
-  await expect(popup(page).locator("h3")).toContainText("ящик");
-  await expect(popup(page).locator(".pop-orig")).toHaveText("Yellow Loot Box (gas station roof)");
-  await expect(
-    popup(page).locator(".pop-body > p:not(.pop-orig, .pop-edition, .pop-unverified)").first(),
-  ).toContainText(/[а-яё]/i);
-
-  // Reopening without ?lang keeps Russian.
-  await page.goto("./");
-  await mapReady(page);
-  await expect(page.locator(".ctl-filters")).toContainText("Фильтры");
-});
-
-test("search works in Russian and in English on the Russian map", async ({ page }) => {
-  await page.goto("./?lang=ru");
-  await mapReady(page);
-  await openPanel(page);
-  const q = page.locator("#q");
-  await q.fill("сейфы");
-  await expect(page.locator("#results [role=group][aria-label=Категории] [role=option]").first()).toContainText(
-    "Сейфы",
-  );
-  await q.fill("safes");
-  await expect(page.locator("#results [role=group][aria-label=Категории] [role=option]").first()).toContainText(
-    "Сейфы",
-  );
-  await q.fill("ritz");
-  await expect(page.locator("#results [role=option]", { hasText: "Vice Regal" })).toBeVisible();
-});
-
-test("the language menu switches and reloads", async ({ page }) => {
-  await page.goto("./?lang=ru");
-  await mapReady(page);
-  await openPanel(page);
-  await page.locator("select.lang").selectOption("de");
-  await mapReady(page);
-  await expect(page.locator("html")).toHaveAttribute("lang", "de");
-  await expect(page.locator(".ctl-filters")).toContainText("Filter");
-});
 
 test("spoilers wait behind a button unless spoilers are on", async ({ page }) => {
   await page.goto("./?id=hidden-package-018");
